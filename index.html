@@ -928,7 +928,7 @@ tr.sumsub td:first-child{padding-left:28px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_VER = '2026.12.05-1';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
+const APP_VER = '2026.12.06-1';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
 const NEED_GAS = 9;       // この版が必要とするサーバー側(Code.gs)の版
 const STATUSES = ['在庫','貸出中','予約中','メンテ中','廃棄'];
 /* ---- 商品マスタ（ウェルファン発注実績 2026/1〜10 から作成）---- */
@@ -3839,6 +3839,44 @@ reload().then(() => {
   if (id) { if (S.items.some(x => String(x['ID'])===id)) openDetail(id); else toast('登録なし: '+id); }
   else checkOverdue();
 });
+
+/* ===== 2026-12-06 営業ナビ（kyotaku）と連携：貸出先を利用者の候補から選ぶ＋担当営業を自動で選ぶ =====
+   営業ナビのサーバーに「利用者を探す」を聞きに行く（合言葉はこのアプリと同じ S.token）。電話・住所は受け取らない */
+const KY_URL = 'https://script.google.com/macros/s/AKfycbxhYWwK8uv9lDQhTQvJ5Pmz3Fvs5x8VS2T1kHJsFpmyp7U6CDQDXXlWG7e2xeSzg9Nz/exec';
+function kyPick(inputId, staffId){
+  const inp = $(inputId); if (!inp) return;
+  const box = document.createElement('div'); box.style.cssText = 'position:relative';
+  inp.parentNode.insertBefore(box, inp.nextSibling);
+  const list = document.createElement('div'); list.style.cssText = 'position:absolute;left:0;right:0;top:2px;z-index:50;background:#fff;border:1px solid #ccc;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15);max-height:260px;overflow:auto;display:none';
+  box.appendChild(list);
+  let t = 0, seq = 0;
+  const hide = () => { list.style.display = 'none'; };
+  inp.addEventListener('input', () => {
+    clearTimeout(t); const q = inp.value.trim(); delete inp.dataset.kyCode;
+    if (!S.token || q.length < 2) return hide();
+    t = setTimeout(async () => {
+      const my = ++seq;
+      try {
+        const j = await fetch(`${KY_URL}?a=csearch&token=${encodeURIComponent(S.token)}&q=${encodeURIComponent(q)}`).then(r => r.json());
+        if (my !== seq) return;
+        const it = (j && j.ok && j.items) || [];
+        if (!it.length) return hide();
+        list.innerHTML = '<div style="padding:4px 10px;font-size:12px;color:#888">営業ナビの利用者から選ぶ</div>' + it.map((u, i) => `<div data-i="${i}" style="padding:8px 10px;border-top:1px solid #eee;cursor:pointer"><b>${esc(u.town)} ${esc(u.name)} 様</b><div style="font-size:12px;color:#666">${esc(u.office)}${u.cm ? '・CM ' + esc(u.cm) : ''}${u.staff ? '・担当 ' + esc(u.staff) : ''}</div></div>`).join('');
+        list.style.display = 'block';
+        list.querySelectorAll('[data-i]').forEach(el => el.onmousedown = e => {
+          e.preventDefault(); const u = it[+el.dataset.i];
+          inp.value = `${u.town ? u.town + ' ' : ''}${u.name} 様`; inp.dataset.kyCode = u.code || ''; hide();
+          if (staffId && u.staff){ const sel = $(staffId), n = x => String(x || '').replace(/[\s　]/g, '');
+            const o = sel && [...sel.options].find(o => o.value && o.value !== '__add' && (n(o.value) === n(u.staff) || n(o.value).startsWith(n(u.staff)) || n(u.staff).startsWith(n(o.value))));
+            setName(staffId, o ? o.value : u.staff); }
+          toast('営業ナビの利用者から入れました');
+        });
+      } catch (e) { hide(); }
+    }, 300);
+  });
+  inp.addEventListener('blur', () => setTimeout(hide, 150));
+}
+kyPick('lDest', 'lStaff'); kyPick('bDest', 'bStaff');
 </script>
 </body>
 </html>
