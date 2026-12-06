@@ -658,6 +658,58 @@ tr.sumsub td:first-child{padding-left:28px}
 @media (min-width:721px){ main>.chips .chip{padding:6px 8px;gap:6px} main>.chips .chip small{font-size:.64rem;gap:4px} main>.chips .chip b{font-size:1.08rem} }
 
 @media (min-width:721px){ .tiles .ph{height:76px} .tiles .tile .ids{max-height:19px;overflow:hidden} .tiles .tile .clrs{margin-top:0;font-size:.74rem} }
+
+/* 絞り込み中の帯 */
+.chipnote{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#eaf1ff;border:1.5px solid #b9cdf5;color:#1d3f7a;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-weight:700;font-size:.9rem}
+.chipnote button{border:0;background:#fff;color:#1d3f7a;border-radius:999px;padding:6px 12px;font-weight:700;min-height:34px;box-shadow:var(--shadow)}
+.chip{transition:transform .08s ease,background-color .12s ease}
+.chip:active{transform:scale(.95)}
+.chip.on{outline:2.5px solid var(--d,var(--tx));outline-offset:-2.5px}
+/* スマホ：上の部分を詰める（デモ品／新品の切替を1行、集計を小さく、色の帯をなくす） */
+@media (max-width:720px){
+ .kindtabs{width:100%;display:flex;margin:0 0 8px;padding:3px}
+ .kindtabs button{flex:1 1 0;white-space:nowrap;padding:6px 6px;font-size:.84rem;min-height:38px}
+ .kindtabs .arealink{font-size:.76rem}
+ .chips{margin:0 -14px 6px;padding:2px 14px 6px}
+ .chip{min-width:0;padding:6px 10px;flex-direction:row;align-items:center;gap:8px}
+ .chip b{order:1;font-size:1.15rem;line-height:1}
+ .chip small{order:0;font-size:.7rem}
+ #distBar{display:none}
+ #syncBar{margin:0 0 6px}
+ #syncBar button{min-height:28px;padding:2px 10px;font-size:.74rem}
+ #verTx{font-size:.68rem}
+}
+@media (min-width:721px){ #chipNote{order:3} }
+
+@media (max-width:720px){
+ .chipnote{font-size:.82rem;padding:6px 8px 6px 10px}
+ .chipnote button{white-space:nowrap;padding:5px 10px;font-size:.8rem}
+ #bigBar button{min-height:38px;padding:5px 13px;font-size:.92rem}
+ #views button{min-height:36px;font-size:.86rem}
+ .bar{gap:6px;margin-bottom:8px}
+ .bar input[type=search],#bFilt{min-height:42px}
+}
+
+/* 次へ（結果）の画面 */
+.wopts{display:grid;gap:8px;margin-top:10px}
+.wopt{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card,#fff);color:var(--tx);min-height:60px;cursor:pointer}
+.wopt:active{transform:scale(.98)}
+.wopt .ic{font-size:1.6rem;width:36px;text-align:center}
+.wopt b{display:block;font-size:1.02rem}
+.wopt small{display:block;color:var(--sub);font-size:.78rem;font-weight:400}
+.wq{font-weight:800;margin:10px 0 6px}
+.wbox{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.wbox small{display:block;color:var(--sub);font-size:.8rem;font-weight:400}
+.wdone{text-align:center;padding:14px 4px}
+.wdone .big{font-size:3rem}
+.wdone .to{font-size:1.15rem;font-weight:800;margin:8px 0 16px}
+.ghead{display:flex;align-items:flex-start;gap:8px}
+.ghead h2{flex:1}
+.gmore{position:relative}
+.gmore>button{min-height:38px;padding:4px 14px;font-size:1.2rem;line-height:1}
+.gmenu{position:absolute;right:0;top:44px;z-index:10;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-md);padding:6px;min-width:240px}
+.gmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:8px;color:var(--tx);font-weight:600}
+.gmenu button:hover{background:var(--bg,#f3f5f9)}
 </style>
 </head>
 <body>
@@ -705,6 +757,7 @@ tr.sumsub td:first-child{padding-left:28px}
    <button data-v="tile" class="on">タイル</button><button data-v="list">在庫一覧</button><button data-v="sum">集計</button><button data-v="new" id="vNew">新品在庫</button>
   </div>
  </div>
+ <div id="chipNote"></div>
  <div id="content"></div>
 </main>
 <button class="fab" id="bScan">📷<small>読み取り</small></button>
@@ -1063,7 +1116,7 @@ tr.sumsub td:first-child{padding-left:28px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_VER = '2026.12.06-6';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
+const APP_VER = '2026.12.06-8';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
 const NEED_GAS = 11;       // この版が必要とするサーバー側(Code.gs)の版
 const STATUSES = ['在庫','貸出中','予約中','清掃待ち','メンテ中','廃棄'];
 /* ---- 商品マスタ（ウェルファン発注実績 2026/1〜10 から作成）---- */
@@ -1414,9 +1467,28 @@ function renderChips(){
   ks.forEach(it => { const d=derive(it); if(c[it['状態']]!==undefined) c[it['状態']]++; if(d.eff==='期限超過') c.over++; });
   const defs = [['all','全体'],['在庫','在庫あり'],['貸出中','貸出中'],['予約中','予約中'],['over','期限超過'],['清掃待ち','清掃待ち'],['メンテ中','メンテ中']];
   $('chips').innerHTML = defs.map(([k,l]) => `<div class="chip ${k==='over'?'over':''} ${((S.chip||'all')===k)?'on':''}" data-c="${k}"><b>${c[k]}</b><small>${l}</small></div>`).join('');
-  $('chips').querySelectorAll('.chip').forEach(e => e.onclick = () => { S.chip = e.dataset.c==='all' ? '' : e.dataset.c; render(); });
+  $('chips').querySelectorAll('.chip').forEach(e => e.onclick = () => {
+    const k = e.dataset.c==='all' ? '' : e.dataset.c;
+    S.chip = (S.chip === k) ? '' : k;   // 同じものをもう一度押したら「全体」に戻す
+    if (S.view==='sum') S.view = 'tile';
+    render(); jumpToResults();
+  });
+  // 絞り込み中の表示（押したのに画面が変わらないように見える、を防ぐ）
+  const lbl = (defs.find(d => d[0]===S.chip)||[])[1];
+  const nShown = S.chip ? c[S.chip] : 0;
+  $('chipNote').innerHTML = S.chip && S.view!=='new' ? `<div class="chipnote"><span>🔎 「${esc(lbl||S.chip)}」だけ表示中（${nShown}台）</span><button type="button" id="chipClear">✕ すべて表示</button></div>` : '';
+  if ($('chipClear')) $('chipClear').onclick = () => { S.chip = ''; render(); };
   const segs = [['在庫',c['在庫'],'--ok'],['貸出中',c['貸出中']-c.over,'--lend'],['期限超過',c.over,'--over'],['予約中',c['予約中'],'--resv'],['清掃待ち',c['清掃待ち'],'--cln'],['メンテ中',c['メンテ中'],'--mnt']].filter(x => x[1]>0);
   $('distBar').innerHTML = segs.map(x => `<i style="flex:${x[1]};background:var(${x[2]})" title="${x[0]} ${x[1]}"></i>`).join('');
+}
+/* 集計の数字を押したら、結果の先頭まで画面を動かす（スマホでは結果が画面の下に隠れていたため） */
+function jumpToResults(){
+  const el = $('chipNote').firstChild || $('content');
+  const top = el.getBoundingClientRect().top;
+  if (top > window.innerHeight * 0.45 || top < 0){
+    const y = window.scrollY + top - 8;
+    try { window.scrollTo({top: Math.max(0, y), behavior: 'smooth'}); } catch(e){ window.scrollTo(0, Math.max(0, y)); }
+  }
 }
 function subText(it){
   const d = derive(it), n = memos(it).length;
@@ -1588,7 +1660,7 @@ function openDetail(id, keepGroup){
   const st = it['状態'];
   const acts = st==='在庫' ? '<button class="p big" id="dLend">貸出（納品）</button><button class="r big" id="dResv">予約</button>'
     : st==='予約中' ? '<button class="p big" id="dLend">貸出（納品）</button><button class="g big" id="dUnresv">予約を解除</button>'
-    : st==='貸出中' ? '<button class="p big" id="dRet">返却する（デモ終了）</button><button class="g big" id="dFix">貸出先・日付を直す</button>' + (it['結果']==='購入決定' ? '<button class="g big" id="dShinsei">📝 申請システムで案件を作る</button><button class="g big" id="dUndecide">購入決定を取り消す</button>' : '')
+    : st==='貸出中' ? '<button class="p big" id="dRet">次へ（結果）▶</button><button class="g big" id="dFix">貸出先・日付を直す</button>' + (it['結果']==='購入決定' ? '<button class="g big" id="dShinsei">📝 申請システムで案件を作る</button><button class="g big" id="dUndecide">購入決定を取り消す</button>' : '')
     : st==='清掃待ち' ? '<button class="p big" id="dClean">🧽 清掃完了（出荷可能にする）</button>'
     : '<button class="p big" id="dBack">在庫に戻す</button>';
   $('detailBox').innerHTML = `<h2>${esc(dispName(it))} <span class="badge s-${d.eff}">${d.eff}</span></h2>
@@ -1649,19 +1721,22 @@ function openGroup(key, quiet){
   const isDemo = allUnits.some(u => (u['区分']||'デモ')==='デモ');
   const succ = isDemo ? successorOf(key) : null;
   const succLine = !isDemo ? '' : `<div class="succ">🔁 購入のときの代替の新品：${succ.value ? `<b>${esc(succ.value)}</b>${succ.def?'<small>（標準）</small>':''}` : '<span style="color:var(--sub)">同じ機種の新品</span>'}　<a href="#" id="gSucc" style="color:var(--pri)">変更</a></div>`;
-  $('groupBox').innerHTML = `<h2>${esc(key)}</h2><div class="hint">${head}</div>${succLine}` +
+  const more = `<div class="gmore"><button type="button" class="g" id="gMoreBtn" aria-label="その他の操作">⋯</button><div class="gmenu" id="gMenu" hidden><button type="button" id="gPhotoBtn">📷 写真を変更</button>${isDemo ? `<button type="button" id="gSucc">🔁 代替の新品を設定（いま：${esc(succ.value || '同じ機種の新品')}）</button>` : ''}</div></div>`;
+  $('groupBox').innerHTML = `<div class="ghead"><h2>${esc(key)}</h2>${more}</div><div class="hint">${head}</div>` +
     units.map(u => { const d=derive(u), st=u['状態'];
-      const btn = st==='貸出中' ? `<button class="p" data-ret="${esc(u['ID'])}">返却</button>` : (st==='在庫'||st==='予約中') ? `<button class="p" data-lend="${esc(u['ID'])}">貸出</button>` : '';
+      const btn = st==='貸出中' ? `<button class="p" data-ret="${esc(u['ID'])}">次へ（結果）▶</button>` : (st==='在庫'||st==='予約中') ? `<button class="p" data-lend="${esc(u['ID'])}">貸出</button>` : '';
       return `<div class="gunit"><div class="no">${esc(goki(u)||'−')}</div><div><span class="badge s-${d.eff}">${d.eff}</span> ${(()=>{ const b = lendBadge(u); return b ? `<span class="dayb2 ${b.cls}">${b.txt}</span>` : ''; })()} ${clrHTML(u)} <a href="#" data-det="${esc(u['ID'])}" style="color:var(--pri)">詳細</a><div style="font-size:.85rem;color:var(--sub);margin-top:2px">${subText(u)}</div></div><div>${btn}</div></div>`; }).join('') +
-    '<div class="row"><button class="g" id="gPhotoBtn">📷 写真を変更</button><span class="sp"></span><button class="g" data-close>閉じる</button></div>';
+    '<div class="row"><span class="sp"></span><button class="g" data-close>閉じる</button></div>';
   $('groupBox').querySelector('[data-close]').onclick = () => close_('mGroup');
   if ($('gShowAll')) $('gShowAll').onclick = e => { e.preventDefault(); S.groupAll = true; openGroup(key, true); };
   if ($('gShowNarrow')) $('gShowNarrow').onclick = e => { e.preventDefault(); S.groupAll = false; openGroup(key, true); };
-  $('gPhotoBtn').onclick = () => pickGroupPhoto(key, allUnits[0] ? (allUnits[0]['区分']||'デモ') : 'デモ');
+  $('gMoreBtn').onclick = e => { e.stopPropagation(); $('gMenu').hidden = !$('gMenu').hidden; };
+  $('groupBox').onclick = e => { if (!e.target.closest('.gmore') && $('gMenu')) $('gMenu').hidden = true; };   // メニューの外を押したら閉じる
+  $('gPhotoBtn').onclick = () => { $('gMenu').hidden = true; pickGroupPhoto(key, allUnits[0] ? (allUnits[0]['区分']||'デモ') : 'デモ'); };
   $('groupBox').querySelectorAll('[data-det]').forEach(a => a.onclick = e => { e.preventDefault(); close_('mGroup'); openDetail(a.dataset.det); });
   $('groupBox').querySelectorAll('[data-lend]').forEach(b => b.onclick = () => { close_('mGroup'); openLend(S.items.find(i=>i['ID']===b.dataset.lend)); });
   $('groupBox').querySelectorAll('[data-ret]').forEach(b => b.onclick = () => { close_('mGroup'); openReturn(S.items.find(i=>i['ID']===b.dataset.ret)); });
-  if ($('gSucc')) $('gSucc').onclick = e => { e.preventDefault(); editSuccessor(key); };
+  if ($('gSucc')) $('gSucc').onclick = e => { e.preventDefault(); $('gMenu').hidden = true; editSuccessor(key); };
   if (!quiet) open_('mGroup');
 }
 
@@ -1713,49 +1788,80 @@ const RET_RESULTS = [['buy','🛒 購入する'],['nobuy','購入しない'],['r
 const NOBUY_REASONS = ['体に合わない','使わなかった','家族が反対','価格','他社で購入','その他'];
 function openReturn(it){
   if (!it) return;
-  const name = dispName(it), succ = successorOf(it['機種']||it['ID']);
+  const name = dispName(it), model = it['機種']||it['ID'], succ = successorOf(model);
   const pick = it['結果']==='回収予定';   // 新品を納品済み → デモ品を引き上げてきた
-  let res = (it['結果']==='購入決定' || pick) ? 'buy' : '', when = (it['結果']==='購入決定' || pick) ? 'now' : 'later';
-  const draw = () => {
-    const opt = RET_RESULTS.map(([k,l]) => `<button type="button" class="${res===k?'p':'g'} big" data-res="${k}">${l}</button>`).join('');
-    let more = '';
-    if (res==='buy') more = `<div class="retbox">
-        <div>売る新品：${succ.value ? `<b>${esc(succ.value)}</b>　<span style="color:var(--sub);font-size:.8rem">${succ.def?'標準の代替品':'代替品'}</span>` : `<b>${esc(it['機種']||'')}</b> の新品`}　<a href="#" id="rSucc" style="color:var(--pri)">変更</a></div>
-        <label class="rrad"><input type="radio" name="rWhen" value="later" ${when==='later'?'checked':''}><span>新品を納品するときに引き上げる<small>今は貸出中のまま「購入決定」にします。申請システムで納品にすると、自動で返却になります</small></span></label>
-        <label class="rrad"><input type="radio" name="rWhen" value="now" ${when==='now'?'checked':''}><span>もう引き上げた（今、返却にします）</span></label>
-        <label class="rrad"><input type="checkbox" id="rOpenS" ${it['結果']==='購入決定'?'':'checked'}><span>記録したら申請システムを開いて案件を作る</span></label></div>`;
-    else if (res==='nobuy') more = `<div class="retbox"><div>理由（任意）</div><div class="rchips">${NOBUY_REASONS.map(r => `<button type="button" class="g" data-rs="${esc(r)}">${esc(r)}</button>`).join('')}</div><input id="rReason" placeholder="例：座面が高すぎた" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:6px"></div>`;
-    else if (res==='rental') more = `<div class="retbox">レンタルの手配はケアレンツでお願いします。デモ品はここで返却（清掃待ち）になります。</div>`;
-    else if (res==='carry') more = `<div class="retbox">お客様宅で使っていないので、清掃せずにそのまま倉庫（在庫）へ戻します。</div>`;
-    if (res==='buy' && pick) more = `<div class="retbox">🚚 新品を納品済みのデモ品です。引き上げてきたので返却（清掃待ち）にします。</div>`;
-    const dest = !res ? '' : res==='carry' ? '<div class="hint" style="margin-top:6px">→ 返却後：📦 倉庫へ（在庫）</div>' : (res==='buy' && when==='later' && !pick) ? '' : '<div class="hint" style="margin-top:6px">→ 返却後：🧽 清掃待ち（清掃が終わったらバーコードで「清掃完了」）</div>';
-    more += dest;
-    $('retBox').innerHTML = `<h2>返却（デモ終了）</h2>
-      <div style="font-weight:700">${esc(name)}（${esc(it['ID'])}）</div>
-      <div class="hint">${esc(it['貸出先']||'')}　貸出日 ${esc(it['貸出日']||'-')}　担当 ${esc(it['担当者']||'-')}</div>
-      ${pick ? '' : `<div style="margin:10px 0 4px;font-weight:700">デモの結果は？</div><div class="retopts">${opt}</div>`}${more}
-      <div class="row" style="margin-top:12px"><span class="sp"></span><button class="g" data-close>キャンセル</button><button class="p" id="rOk" ${res?'':'disabled'}>記録する</button></div>`;
+  const decided = it['結果']==='購入決定';
+  // レンタルに切り替えられるのは、杖とスロープだけ（福祉用具のレンタル対象）
+  const big = bigOf(it['カテゴリ']), canRent = big==='杖' || big==='スロープ';
+  const W = { step: pick ? 'pick' : decided ? 'buy' : 'res', sell: succ.value ? 'alt' : 'same', when: decided ? 'now' : 'later', openS: !decided, reason: '' };
+  const head = `<div style="font-weight:700">${esc(name)}（${esc(it['ID'])}）</div><div class="hint">${esc(it['貸出先']||'')}　貸出日 ${esc(it['貸出日']||'-')}　担当 ${esc(it['担当者']||'-')}</div>`;
+  const back = to => `<button type="button" class="g wback" data-back="${to}">◀ 戻る</button>`;
+  const shinseiUrl = () => SHINSEI_URL + '?demo=' + encodeURIComponent(it['ID']) + (W.sell==='same' ? '&m=same' : '');
+  const finish = async (action, payload, dest, w) => {
+    const j = await run(action, payload);
+    if (!j){ if (w) w.close(); return; }
+    fb('ok');
+    $('retBox').innerHTML = `<div class="wdone"><div class="big">✅</div><div style="font-weight:800;font-size:1.1rem">${esc(name)}</div><div class="to">${dest}</div><button class="p big" data-close>閉じる</button></div>`;
     $('retBox').querySelector('[data-close]').onclick = () => close_('mRet');
-    $('retBox').querySelectorAll('[data-res]').forEach(b => b.onclick = () => { res = b.dataset.res; draw(); });
-    $('retBox').querySelectorAll('[name="rWhen"]').forEach(r => r.onchange = () => { when = r.value; });
-    $('retBox').querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { const i = $('rReason'); i.value = i.value ? (i.value.includes(b.dataset.rs) ? i.value : i.value + '・' + b.dataset.rs) : b.dataset.rs; });
-    if ($('rSucc')) $('rSucc').onclick = async e => { e.preventDefault(); close_('mRet'); await editSuccessor(it['機種']||it['ID']); };
-    $('rOk').onclick = async () => {
-      if (!res) return;
-      const sell = succ.value || (it['機種']||'');
-      if (res==='buy' && when==='later'){
-        if (S.api && (S.gasVer||0) < 10) return toast('「購入決定」はサーバー（GAS）を v10 に更新すると使えます。今は「もう引き上げた」を選んでください');
-        const w = $('rOpenS') && $('rOpenS').checked ? window.open(SHINSEI_URL + '?demo=' + encodeURIComponent(it['ID']), '_blank') : null;   // 先に開く（後から開くとポップアップを止められるため）。番号だけ渡す（お客様名はURLに入れない）
-        const j = await run('decide', {id: it['ID'], result:'購入決定', note:`購入決定（売る新品：${sell}）`}, '購入決定を記録しました。新品の納品時に回収します');
-        if (j) close_('mRet'); else if (w) w.close();
-        return;
+    setTimeout(() => { if ($('mRet').classList.contains('on') && $('retBox').querySelector('.wdone')) close_('mRet'); }, 2600);
+  };
+  const draw = () => {
+    let body = '';
+    if (W.step==='res'){
+      const opts = [['buy','🛒','購入する','新品を売る'],['nobuy','🙅','購入しない','清掃待ちへ']]
+        .concat(canRent ? [['rental','🔄','レンタルに切り替え','ケアレンツで手配・清掃待ちへ']] : [])
+        .concat([['carry','📦','持ち出しのみ','使っていない・倉庫へ']]);
+      body = `<h2>デモの結果は？</h2>${head}<div class="wopts">${opts.map(([k,ic,l,sub]) => `<button type="button" class="wopt" data-go="${k}"><span class="ic">${ic}</span><span><b>${l}</b><small>${sub}</small></span></button>`).join('')}</div>
+        <div class="row" style="margin-top:12px"><span class="sp"></span><button class="g" data-close>キャンセル</button></div>`;
+    } else if (W.step==='buy'){
+      const sellOpts = [['same', `同じ機種の新品`, esc(model)]].concat(succ.value ? [['alt', '代替の新品', esc(succ.value) + (succ.def ? '（標準）' : '')]] : []);
+      body = `<h2>🛒 購入する</h2>${head}
+        <div class="wq">売る商品</div>
+        ${sellOpts.map(([k,l,v]) => `<label class="rrad wbox"><input type="radio" name="wSell" value="${k}" ${W.sell===k?'checked':''}><span>${l}<small>${v}</small></span></label>`).join('')}
+        <div class="hint" style="margin:2px 0 8px">ほかの商品にするときは、申請システムで選び直せます。</div>
+        <div class="wq">デモ品を引き上げるのは</div>
+        <label class="rrad wbox"><input type="radio" name="wWhen" value="later" ${W.when==='later'?'checked':''}><span>新品を納品するとき<small>今は貸出中のまま「🛒 購入決定」。申請システムで納品にすると「🚚 回収予定」になります</small></span></label>
+        <label class="rrad wbox"><input type="radio" name="wWhen" value="now" ${W.when==='now'?'checked':''}><span>もう引き上げた<small>→ 🧽 清掃待ちへ</small></span></label>
+        <label class="rrad" style="margin-top:8px"><input type="checkbox" id="wOpenS" ${W.openS?'checked':''}><span>記録したら申請システムを開いて案件を作る</span></label>
+        <div class="row" style="margin-top:12px">${decided ? '' : back('res')}<span class="sp"></span><button class="p" id="wOk">記録する</button></div>`;
+    } else if (W.step==='nobuy'){
+      body = `<h2>🙅 購入しない</h2>${head}<div class="wq">理由（任意・複数可）</div><div class="rchips">${NOBUY_REASONS.map(r => `<button type="button" class="${W.reason.includes(r)?'p':'g'}" data-rs="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+        <input id="wReason" value="${esc(W.reason)}" placeholder="例：座面が高すぎた" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px">
+        <div class="row" style="margin-top:12px">${back('res')}<span class="sp"></span><button class="p" id="wOk">記録する → 🧽 清掃待ち</button></div>`;
+    } else if (W.step==='rental'){
+      body = `<h2>🔄 レンタルに切り替え</h2>${head}<div class="retbox">レンタルの手配はケアレンツでお願いします。デモ品は返却して清掃待ちにします。</div>
+        <div class="row" style="margin-top:12px">${back('res')}<span class="sp"></span><button class="p" id="wOk">記録する → 🧽 清掃待ち</button></div>`;
+    } else if (W.step==='carry'){
+      body = `<h2>📦 持ち出しのみ</h2>${head}<div class="retbox">お客様宅で使っていないので、清掃せずにそのまま倉庫（在庫）へ戻します。</div>
+        <div class="row" style="margin-top:12px">${back('res')}<span class="sp"></span><button class="p" id="wOk">記録する → 📦 倉庫へ</button></div>`;
+    } else if (W.step==='pick'){
+      body = `<h2>🚚 デモ品の引き上げ</h2>${head}<div class="retbox">新品を納品済みのデモ品です。引き上げてきたので返却して清掃待ちにします。</div>
+        <div class="row" style="margin-top:12px"><button class="g" data-close>キャンセル</button><span class="sp"></span><button class="p" id="wOk">記録する → 🧽 清掃待ち</button></div>`;
+    }
+    $('retBox').innerHTML = body;
+    $('retBox').querySelectorAll('[data-close]').forEach(b => b.onclick = () => close_('mRet'));
+    $('retBox').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { W.step = b.dataset.go; draw(); });
+    $('retBox').querySelectorAll('[data-back]').forEach(b => b.onclick = () => { W.step = b.dataset.back; draw(); });
+    $('retBox').querySelectorAll('[name="wSell"]').forEach(r => r.onchange = () => { W.sell = r.value; });
+    $('retBox').querySelectorAll('[name="wWhen"]').forEach(r => r.onchange = () => { W.when = r.value; });
+    if ($('wOpenS')) $('wOpenS').onchange = () => { W.openS = $('wOpenS').checked; };
+    if ($('wReason')) $('wReason').oninput = () => { W.reason = $('wReason').value; };
+    $('retBox').querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { const r = b.dataset.rs, a = W.reason ? W.reason.split('・') : []; W.reason = (a.includes(r) ? a.filter(x => x!==r) : a.concat(r)).join('・'); draw(); });
+    if ($('wOk')) $('wOk').onclick = async () => {
+      const sell = W.sell==='alt' ? succ.value : model;
+      if (W.step==='buy'){
+        if (W.when==='later'){
+          if (S.api && (S.gasVer||0) < 10) return toast('「購入決定」はサーバー（GAS）の更新が必要です。「もう引き上げた」を選んでください');
+          const w = W.openS ? window.open(shinseiUrl(), '_blank') : null;   // 先に開く（後から開くとポップアップを止められるため）。番号だけ渡す
+          return finish('decide', {id: it['ID'], result:'購入決定', note:`購入決定（売る新品：${sell}）`}, '🛒 購入決定（新品を納品するときに引き上げ）', w);
+        }
+        const w = W.openS ? window.open(shinseiUrl(), '_blank') : null;
+        return finish('return', {id: it['ID'], result:`購入（売る新品：${sell}）`, toClean:true, caseId: it['案件ID']||''}, '→ 🧽 清掃待ち', w);
       }
-      const result = pick ? '購入（新品の納品時に回収）' : res==='buy' ? `購入（売る新品：${sell}）` : res==='nobuy' ? '購入しない' : res==='rental' ? 'レンタルに切り替え' : '持ち出しのみ';
-      const toClean = res !== 'carry';
-      const reason = res==='nobuy' && $('rReason') ? $('rReason').value.trim() : '';
-      const w = res==='buy' && !pick && $('rOpenS') && $('rOpenS').checked ? window.open(SHINSEI_URL + '?demo=' + encodeURIComponent(it['ID']), '_blank') : null;
-      const j = await run('return', {id: it['ID'], result, reason, toClean, caseId: it['案件ID']||''}, toClean ? '返却しました → 🧽 清掃待ち' : '返却しました → 📦 倉庫へ');
-      if (j) close_('mRet'); else if (w) w.close();
+      if (W.step==='pick')   return finish('return', {id: it['ID'], result:'購入（新品の納品時に回収）', toClean:true, caseId: it['案件ID']||''}, '→ 🧽 清掃待ち');
+      if (W.step==='nobuy')  return finish('return', {id: it['ID'], result:'購入しない', reason: W.reason.trim(), toClean:true}, '→ 🧽 清掃待ち');
+      if (W.step==='rental') return finish('return', {id: it['ID'], result:'レンタルに切り替え', toClean:true}, '→ 🧽 清掃待ち（レンタルはケアレンツで手配）');
+      if (W.step==='carry')  return finish('return', {id: it['ID'], result:'持ち出しのみ', toClean:false}, '→ 📦 倉庫へ（在庫）');
     };
   };
   draw(); open_('mRet');
