@@ -718,6 +718,53 @@ tr.sumsub td:first-child{padding-left:28px}
 .wfixed small{display:block;color:var(--sub);font-size:.8rem;font-weight:400}
 /* 下のボタンが画面の下に隠れないように */
 #retBox{max-height:88vh;max-height:88dvh;overflow-y:auto;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+
+/* 表示の大きさの切り替え（パソコン・タブレットだけ） */
+.tsize{display:none}
+@media (min-width:721px){
+ .tsize{display:inline-flex;align-items:center;gap:2px;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:2px;order:0;flex:none}
+ .tsize span{font-size:.75rem;color:var(--sub);padding:0 6px 0 8px}
+ .tsize button{border:0;background:transparent;min-height:32px;min-width:34px;border-radius:8px;font-weight:800;color:var(--sub);font-size:.88rem}
+ .tsize button.on{background:var(--pri,#1c2a4a);color:#fff}
+ /* 中 */
+ body.ts-m .tiles{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+ body.ts-m .tiles .ph{height:132px}
+ body.ts-m .tiles .tile .info{padding:10px 12px 12px;gap:3px}
+ body.ts-m .tiles .tile .nm{font-size:1rem;-webkit-line-clamp:2}
+ body.ts-m .tiles .tile .mk{font-size:.72rem}
+ body.ts-m .tiles .tile .sub{font-size:.86rem}
+ body.ts-m .tiles .tile .clrs{font-size:.84rem}
+ body.ts-m .tiles .tile .ids{max-height:none}
+ body.ts-m .tiles .tile .kind,body.ts-m .tiles .tile .tag{font-size:.72rem;padding:3px 9px}
+ body.ts-m .tiles .sec{font-size:1.05rem}
+ body.ts-m main>.chips .chip small{font-size:.76rem}
+ body.ts-m main>.chips .chip b{font-size:1.25rem}
+ /* 大 */
+ body.ts-l .tiles{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+ body.ts-l .tiles .ph{height:190px}
+ body.ts-l .tiles .tile .info{padding:12px 14px 14px;gap:4px}
+ body.ts-l .tiles .tile .nm{font-size:1.12rem;-webkit-line-clamp:2}
+ body.ts-l .tiles .tile .mk{font-size:.78rem}
+ body.ts-l .tiles .tile .sub{font-size:.95rem}
+ body.ts-l .tiles .tile .clrs{font-size:.92rem}
+ body.ts-l .tiles .tile .ids{max-height:none}
+ body.ts-l .tiles .tile .kind,body.ts-l .tiles .tile .tag{font-size:.8rem;padding:4px 10px}
+ body.ts-l .tiles .sec{font-size:1.15rem}
+ body.ts-l main>.chips .chip small{font-size:.82rem}
+ body.ts-l main>.chips .chip b{font-size:1.4rem}
+ body.ts-l #bigBar button,body.ts-l #views button,body.ts-l #bFilt{font-size:.98rem}
+}
+
+@media (min-width:721px){
+ .tsize span{display:none}
+ .tsize button{min-width:30px;min-height:30px;padding:0 6px}
+ .bar input[type=search]{flex:1 1 110px;min-width:110px}
+ #bigBar{flex-wrap:nowrap}
+}
+
+@media (min-width:721px){ #views + .tsize{margin:0 4px;align-self:center} }
+
+@media (min-width:721px){ .bar #q{flex:1 1 120px !important;min-width:120px !important;width:auto !important} }
 </style>
 </head>
 <body>
@@ -750,6 +797,7 @@ tr.sumsub td:first-child{padding-left:28px}
   <div id="bigBar" role="tablist" aria-label="大分類"></div>
   <input type="search" id="q" placeholder="名前・ID・型番・お客様名で検索" aria-label="検索">
   <button class="g" id="bFilt" type="button">絞り込み</button>
+  <div class="tsize" id="tsize" role="group" aria-label="表示の大きさ" title="表示の大きさ"><span>表示</span><button type="button" data-ts="s" title="小さく（たくさん並べる）">小</button><button type="button" data-ts="m">中</button><button type="button" data-ts="l">大</button></div>
   <div class="fpanel" id="fpanel">
   <select id="fCat"></select>
   <select id="fKind"><option value="デモ" selected>区分：デモ品</option><option value="新品">区分：新品在庫</option><option value="all">区分：すべて</option></select>
@@ -1124,7 +1172,7 @@ tr.sumsub td:first-child{padding-left:28px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_VER = '2026.12.06-10';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
+const APP_VER = '2026.12.06-11';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
 const NEED_GAS = 11;   // v12（デモからの購入の控え）は無くても動く。v12にすると申請システムの一覧に出る       // この版が必要とするサーバー側(Code.gs)の版
 const STATUSES = ['在庫','貸出中','予約中','清掃待ち','メンテ中','廃棄'];
 /* ---- 商品マスタ（ウェルファン発注実績 2026/1〜10 から作成）---- */
@@ -1490,6 +1538,16 @@ function renderChips(){
   $('distBar').innerHTML = segs.map(x => `<i style="flex:${x[1]};background:var(${x[2]})" title="${x[0]} ${x[1]}"></i>`).join('');
 }
 /* 集計の数字を押したら、結果の先頭まで画面を動かす（スマホでは結果が画面の下に隠れていたため） */
+/* パソコンの表示の大きさ（小＝たくさん並べる／中／大＝写真と文字を大きく）。端末ごとに覚える */
+function applyTileSize(v){
+  v = ['s','m','l'].includes(v) ? v : 'm';
+  document.body.classList.remove('ts-s','ts-m','ts-l'); document.body.classList.add('ts-' + v);
+  document.querySelectorAll('#tsize [data-ts]').forEach(b => b.classList.toggle('on', b.dataset.ts === v));
+  try { localStorage.setItem('dm_tilesize', v); } catch(e){}
+}
+try { if (window.matchMedia('(min-width:721px)').matches) $('views').after($('tsize')); } catch(e){}   // パソコンでは「集計」の右に置いて、行を増やさない
+document.querySelectorAll('#tsize [data-ts]').forEach(b => b.onclick = () => applyTileSize(b.dataset.ts));
+try { applyTileSize(localStorage.getItem('dm_tilesize') || 'm'); } catch(e){ applyTileSize('m'); }
 function jumpToResults(){
   const el = $('chipNote').firstChild || $('content');
   const top = el.getBoundingClientRect().top;
