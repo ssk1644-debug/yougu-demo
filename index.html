@@ -1063,7 +1063,7 @@ tr.sumsub td:first-child{padding-left:28px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_VER = '2026.12.06-5';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
+const APP_VER = '2026.12.06-6';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
 const NEED_GAS = 11;       // この版が必要とするサーバー側(Code.gs)の版
 const STATUSES = ['在庫','貸出中','予約中','清掃待ち','メンテ中','廃棄'];
 /* ---- 商品マスタ（ウェルファン発注実績 2026/1〜10 から作成）---- */
@@ -1588,7 +1588,7 @@ function openDetail(id, keepGroup){
   const st = it['状態'];
   const acts = st==='在庫' ? '<button class="p big" id="dLend">貸出（納品）</button><button class="r big" id="dResv">予約</button>'
     : st==='予約中' ? '<button class="p big" id="dLend">貸出（納品）</button><button class="g big" id="dUnresv">予約を解除</button>'
-    : st==='貸出中' ? '<button class="p big" id="dRet">返却する（デモ終了）</button><button class="g big" id="dFix">貸出先・日付を直す</button>' + (it['結果']==='購入決定' ? '<button class="g big" id="dUndecide">購入決定を取り消す</button>' : '')
+    : st==='貸出中' ? '<button class="p big" id="dRet">返却する（デモ終了）</button><button class="g big" id="dFix">貸出先・日付を直す</button>' + (it['結果']==='購入決定' ? '<button class="g big" id="dShinsei">📝 申請システムで案件を作る</button><button class="g big" id="dUndecide">購入決定を取り消す</button>' : '')
     : st==='清掃待ち' ? '<button class="p big" id="dClean">🧽 清掃完了（出荷可能にする）</button>'
     : '<button class="p big" id="dBack">在庫に戻す</button>';
   $('detailBox').innerHTML = `<h2>${esc(dispName(it))} <span class="badge s-${d.eff}">${d.eff}</span></h2>
@@ -1611,6 +1611,7 @@ function openDetail(id, keepGroup){
   if ($('dUnresv')) $('dUnresv').onclick = async () => { await saveItem({...it,'状態':'在庫','予約者':'','予約日':''}, '予約を解除しました'); close_('mDetail'); };
   if ($('dFix')) $('dFix').onclick = () => { close_('mDetail'); openLend(it, true); };
   if ($('dRet')) $('dRet').onclick = () => { close_('mDetail'); openReturn(it); };
+  if ($('dShinsei')) $('dShinsei').onclick = () => window.open(SHINSEI_URL + '?demo=' + encodeURIComponent(it['ID']), '_blank');
   if ($('dUndecide')) $('dUndecide').onclick = async () => { if (!confirm('購入決定を取り消して、ふつうの貸出中に戻します。よろしいですか？')) return; if (await run('decide',{id:it['ID'], result:''},'購入決定を取り消しました')) close_('mDetail'); };
   if ($('dBack')) $('dBack').onclick = async () => { await saveItem({...it,'状態':'在庫'}, '在庫に戻しました'); close_('mDetail'); };
   if ($('dClean')) $('dClean').onclick = async () => { if (await cleanDone([it['ID']])) close_('mDetail'); };
@@ -1744,7 +1745,7 @@ function openReturn(it){
       const sell = succ.value || (it['機種']||'');
       if (res==='buy' && when==='later'){
         if (S.api && (S.gasVer||0) < 10) return toast('「購入決定」はサーバー（GAS）を v10 に更新すると使えます。今は「もう引き上げた」を選んでください');
-        const w = $('rOpenS') && $('rOpenS').checked ? window.open(SHINSEI_URL, '_blank') : null;   // 先に開く（後から開くとポップアップを止められるため）
+        const w = $('rOpenS') && $('rOpenS').checked ? window.open(SHINSEI_URL + '?demo=' + encodeURIComponent(it['ID']), '_blank') : null;   // 先に開く（後から開くとポップアップを止められるため）。番号だけ渡す（お客様名はURLに入れない）
         const j = await run('decide', {id: it['ID'], result:'購入決定', note:`購入決定（売る新品：${sell}）`}, '購入決定を記録しました。新品の納品時に回収します');
         if (j) close_('mRet'); else if (w) w.close();
         return;
@@ -1752,7 +1753,7 @@ function openReturn(it){
       const result = pick ? '購入（新品の納品時に回収）' : res==='buy' ? `購入（売る新品：${sell}）` : res==='nobuy' ? '購入しない' : res==='rental' ? 'レンタルに切り替え' : '持ち出しのみ';
       const toClean = res !== 'carry';
       const reason = res==='nobuy' && $('rReason') ? $('rReason').value.trim() : '';
-      const w = res==='buy' && !pick && $('rOpenS') && $('rOpenS').checked ? window.open(SHINSEI_URL, '_blank') : null;
+      const w = res==='buy' && !pick && $('rOpenS') && $('rOpenS').checked ? window.open(SHINSEI_URL + '?demo=' + encodeURIComponent(it['ID']), '_blank') : null;
       const j = await run('return', {id: it['ID'], result, reason, toClean, caseId: it['案件ID']||''}, toClean ? '返却しました → 🧽 清掃待ち' : '返却しました → 📦 倉庫へ');
       if (j) close_('mRet'); else if (w) w.close();
     };
