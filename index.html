@@ -710,6 +710,14 @@ tr.sumsub td:first-child{padding-left:28px}
 .gmenu{position:absolute;right:0;top:44px;z-index:10;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-md);padding:6px;min-width:240px}
 .gmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:8px;color:var(--tx);font-weight:600}
 .gmenu button:hover{background:var(--bg,#f3f5f9)}
+
+/* 選ばれている選択肢をはっきり（暗い画面でも分かるように） */
+.wbox:has(input:checked){border-color:var(--pri,#2f6fe0);background:rgba(47,111,224,.12);box-shadow:0 0 0 1.5px var(--pri,#2f6fe0) inset}
+.wbox input[type=radio]{accent-color:var(--pri,#2f6fe0)}
+.wfixed{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:800;font-size:1.05rem}
+.wfixed small{display:block;color:var(--sub);font-size:.8rem;font-weight:400}
+/* 下のボタンが画面の下に隠れないように */
+#retBox{max-height:88vh;max-height:88dvh;overflow-y:auto;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -1116,7 +1124,7 @@ tr.sumsub td:first-child{padding-left:28px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_VER = '2026.12.06-8';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
+const APP_VER = '2026.12.06-9';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
 const NEED_GAS = 11;       // この版が必要とするサーバー側(Code.gs)の版
 const STATUSES = ['在庫','貸出中','予約中','清掃待ち','メンテ中','廃棄'];
 /* ---- 商品マスタ（ウェルファン発注実績 2026/1〜10 から作成）---- */
@@ -1817,7 +1825,9 @@ function openReturn(it){
       const sellOpts = [['same', `同じ機種の新品`, esc(model)]].concat(succ.value ? [['alt', '代替の新品', esc(succ.value) + (succ.def ? '（標準）' : '')]] : []);
       body = `<h2>🛒 購入する</h2>${head}
         <div class="wq">売る商品</div>
-        ${sellOpts.map(([k,l,v]) => `<label class="rrad wbox"><input type="radio" name="wSell" value="${k}" ${W.sell===k?'checked':''}><span>${l}<small>${v}</small></span></label>`).join('')}
+        ${sellOpts.length > 1
+          ? sellOpts.map(([k,l,v]) => `<label class="rrad wbox"><input type="radio" name="wSell" value="${k}" ${W.sell===k?'checked':''}><span>${l}<small>${v}</small></span></label>`).join('')
+          : `<div class="wfixed">${sellOpts[0][2]}<small>同じ機種の新品</small></div>`}
         <div class="hint" style="margin:2px 0 8px">ほかの商品にするときは、申請システムで選び直せます。</div>
         <div class="wq">デモ品を引き上げるのは</div>
         <label class="rrad wbox"><input type="radio" name="wWhen" value="later" ${W.when==='later'?'checked':''}><span>新品を納品するとき<small>今は貸出中のまま「🛒 購入決定」。申請システムで納品にすると「🚚 回収予定」になります</small></span></label>
