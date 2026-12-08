@@ -1185,7 +1185,7 @@ tr.sumsub td:first-child{padding-left:28px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_VER = '2026.12.09-2';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
+const APP_VER = '2026.12.09-3';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
 const NEED_GAS = 11;   // v12（デモからの購入の控え）は無くても動く。v12にすると申請システムの一覧に出る       // この版が必要とするサーバー側(Code.gs)の版
 const STATUSES = ['在庫','貸出中','予約中','清掃待ち','メンテ中','廃棄'];
 /* ---- 商品マスタ（ウェルファン発注実績 2026/1〜10 から作成）---- */
@@ -2077,10 +2077,10 @@ function startScan(readerDivId, onCode, jan){
   st.stop = () => { st.stopped = true; clearTimeout(st.timer); try { if (st.stream) st.stream.getTracks().forEach(t => t.stop()); } catch(e){} try { video.srcObject = null; } catch(e){} try { box.innerHTML = ''; } catch(e){} };
   scanner = st; startScan._cur = {id:readerDivId, onCode, jan};
   let nd = null, rd = null;
-  if (canND){ try { nd = new BarcodeDetector({formats: jan ? ['ean_13','ean_8','upc_a','code_128'] : ['code_128','qr_code']}); } catch(e){ nd = null; } }
+  if (canND){ try { nd = new BarcodeDetector({formats: jan ? ['ean_13','ean_8','upc_a','code_128'] : ['code_128','qr_code','ean_13','ean_8','upc_a']}); } catch(e){ nd = null; } }
   if (!nd && Z){
     const B = Z.BarcodeFormat, h = new Map();
-    h.set(Z.DecodeHintType.POSSIBLE_FORMATS, jan ? [B.EAN_13, B.EAN_8, B.UPC_A, B.CODE_128] : [B.CODE_128, B.QR_CODE]);
+    h.set(Z.DecodeHintType.POSSIBLE_FORMATS, jan ? [B.EAN_13, B.EAN_8, B.UPC_A, B.CODE_128] : [B.CODE_128, B.QR_CODE, B.EAN_13, B.EAN_8, B.UPC_A]);
     h.set(Z.DecodeHintType.TRY_HARDER, true);
     rd = new Z.MultiFormatReader(); rd.setHints(h);
   }
@@ -2167,7 +2167,7 @@ async function decodeStillImage(file){
 function startScanLegacy(readerDivId, onCode, jan){
   if (typeof Html5Qrcode === 'undefined') return toast('読取ライブラリを読み込めません（通信を確認）');
   const F = window.Html5QrcodeSupportedFormats;
-  const fm = F ? (jan ? [F.EAN_13, F.EAN_8, F.UPC_A, F.CODE_128] : [F.CODE_128, F.QR_CODE]) : null;   // JAN(EAN)読取は新品入荷用
+  const fm = F ? (jan ? [F.EAN_13, F.EAN_8, F.UPC_A, F.CODE_128] : [F.CODE_128, F.QR_CODE, F.EAN_13, F.EAN_8, F.UPC_A]) : null;   // JAN(EAN)読取は新品入荷用
   scanner = new Html5Qrcode(readerDivId, fm ? {formatsToSupport:fm, useBarCodeDetectorIfSupported:true, verbose:false} : undefined);
   startScan._cur = {id:readerDivId, onCode, jan};
   const cfg = {fps:12, disableFlip:true, videoConstraints:{facingMode:'environment', width:{ideal:1280}, height:{ideal:720}}};   // 枠で切り取らず、画面全体から探す（縦横が変わっても、拡大されない）
