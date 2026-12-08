@@ -765,6 +765,13 @@ tr.sumsub td:first-child{padding-left:28px}
 @media (min-width:721px){ #views + .tsize{margin:0 4px;align-self:center} }
 
 @media (min-width:721px){ .bar #q{flex:1 1 120px !important;min-width:120px !important;width:auto !important} }
+
+/* 棚卸：カメラと読み取り結果を上に固定（読むたびに画面が下がってカメラが隠れないように） */
+@media (max-width:720px){
+ .camStick{position:sticky;top:-10px;z-index:5;background:#fff;margin:0 -16px;padding:4px 16px 2px;box-shadow:0 8px 10px -10px rgba(0,0,0,.35)}
+ .camStick video{max-height:26vh!important}
+ .camStick #readerNsa,.camStick #readerAudit{min-height:0}
+}
 </style>
 </head>
 <body>
@@ -1015,10 +1022,10 @@ tr.sumsub td:first-child{padding-left:28px}
 <!-- 新品：棚卸（数え合わせ） -->
 <div class="modal" id="mNsAu"><div class="box w">
  <h2>新品の棚卸（数え合わせ）</h2>
- <div class="hint">現物を数えて、帳簿の数と照合します。箱のバーコードを読むと、その商品の「実数」が1つ増えます（音は 1個＝ピッ／2個＝ピッピッ…）。手で数字を入れてもOKです。数えた商品だけが対象で、数えていない商品は変わりません。途中で閉じても、数えた内容は残ります。</div>
+ <div class="hint">現物を数えて、帳簿の数と照合します。箱のバーコードを読むと、その商品の「実数」が1つ増えます（読み上げがオンなら「2台目」「3台目」と声で知らせます）。手で数字を入れてもOKです。数えた商品だけが対象で、数えていない商品は変わりません。途中で閉じても、数えた内容は残ります。</div>
  <div class="row" style="margin:8px 0"><button class="p" type="button" id="nsaCam">📷 カメラで読む</button><input id="nsaQ" type="search" placeholder="🔍 商品名・型番で絞り込み" style="flex:1;min-width:160px;padding:10px;border:1px solid var(--line);border-radius:10px"></div>
- <div id="nsaCamBox" style="display:none"><div id="readerNsa"></div></div>
- <div id="nsaSay" class="hint" style="margin:6px 0"></div>
+ <div class="camStick"><div id="nsaCamBox" style="display:none"><div id="readerNsa"></div></div>
+ <div id="nsaSay" class="hint" style="margin:6px 0"></div></div>
  <div id="nsaSum" style="font-weight:800;margin:6px 0"></div>
  <div id="nsaList" class="nsaR"></div>
  <div id="nsaUnk" class="hint" style="display:none;margin:8px 0;color:var(--over)"></div>
@@ -1077,8 +1084,8 @@ tr.sumsub td:first-child{padding-left:28px}
  </div>
  <div class="row"><button class="p" id="auStart">この条件で開始</button><button class="g" id="auReset" style="display:none">やり直す</button></div>
  <div id="auBody" style="display:none">
-  <div class="chips" id="auChips"></div>
-  <div id="readerAudit"></div>
+  <div class="camStick"><div class="chips" id="auChips"></div>
+  <div id="readerAudit"></div></div>
   <div class="row"><input id="auManual" placeholder="読めない時はIDを手入力" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px"><button class="p" id="auManualGo">確認する</button></div>
   <div id="auLists"></div>
   <div class="row"><button class="g" id="auPrintMiss">未読み取り分を印刷</button></div>
@@ -1172,7 +1179,7 @@ tr.sumsub td:first-child{padding-left:28px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_VER = '2026.12.06-11';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
+const APP_VER = '2026.12.09-1';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
 const NEED_GAS = 11;   // v12（デモからの購入の控え）は無くても動く。v12にすると申請システムの一覧に出る       // この版が必要とするサーバー側(Code.gs)の版
 const STATUSES = ['在庫','貸出中','予約中','清掃待ち','メンテ中','廃棄'];
 /* ---- 商品マスタ（ウェルファン発注実績 2026/1〜10 から作成）---- */
@@ -3346,17 +3353,19 @@ function nsaRender(){
   const un = Object.entries(NSA.unknown); $('nsaUnk').style.display = un.length ? '' : 'none';
   $('nsaUnk').innerHTML = un.length ? '⚠ 登録のないJAN（数に入っていません）：' + un.map(([j,n]) => `${esc(j)}×${n}`).join('、') + '　→ 入荷で名前を入れて登録するか、名前のない入荷として控えてください' : '';
   try { const h = JSON.parse(store.get('dm_nsa_hist')||'null'); $('nsaLast').textContent = h ? `前回の棚卸：${h.t}　${h.n}品目・差異${h.k}件（${h.u||''}）` : ''; } catch(e){}
-  const hit = $('nsaList').querySelector('.abRow.hit'); if (hit && hit.scrollIntoView) hit.scrollIntoView({block:'nearest'});
+  const hit = $('nsaList').querySelector('.abRow.hit'); if (hit && hit.scrollIntoView && !scanner) hit.scrollIntoView({block:'nearest'});   // カメラで読んでいる間は画面を動かさない（カメラが見えなくなるので）
 }
 function nsaIdle(){
   if (!NSS.total) return; const k = NSS.n.size;
-  if (abVoice){ const first = [...NSS.n.keys()][0]; say(k===1 ? `${shortSay(first)}、合計${NSA.counts[first]}個` : `今回、合計${NSS.total}個、${k}品目`); }
+  if (abVoice && k>1) say(`今回、合計${NSS.total}台、${k}品目`);   // 1品目だけのときは、読むたびに「◯台目」と言っているので繰り返さない
   NSS = {n:new Map(), total:0};
 }
 function nsaAdd(name){
   NSA.counts[name] = (NSA.counts[name]||0) + 1; nsaHit = name; nsaSave();
   const sn = (NSS.n.get(name)||0) + 1; NSS.n.set(name, sn); NSS.total++;
-  if (sn>=2) fb('again', sn); else beep(true);
+  const nth = NSA.counts[name];
+  if (abVoice){ beep(true); unlockVoice(); say(sn===1 ? `${shortSay(name)}、${nth}台目` : `${nth}台目`); }   // 読み上げ：1台目は商品名も、2台目からは「2台目」だけ
+  else if (sn>=2) fb('again', sn); else beep(true);
   $('nsaSay').innerHTML = `✅ ${esc(name)}　<b style="font-size:1.3em">実数 ${NSA.counts[name]}</b>`;
   nsaRender(); clearTimeout(_nsaT); _nsaT = setTimeout(nsaIdle, (abVoice||3)*1000);
 }
