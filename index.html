@@ -772,6 +772,12 @@ tr.sumsub td:first-child{padding-left:28px}
  .camStick video{max-height:26vh!important}
  .camStick #readerNsa,.camStick #readerAudit{min-height:0}
 }
+
+/* スマホ：カメラの映像を枠いっぱいに（縦長のカメラだと細い帯になり、バーコードが小さく写っていた） */
+@media (max-width:720px){
+ #reader .camwrap video,#readerArr .camwrap video,#readerAudit .camwrap video,#readerBulk .camwrap video,#readerClean .camwrap video,#readerDep .camwrap video,#readerJan .camwrap video,#readerNsa .camwrap video{width:100%!important;height:44vh!important;max-height:none!important;object-fit:cover!important}
+ .camStick #readerNsa .camwrap video,.camStick #readerAudit .camwrap video{height:26vh!important}
+}
 </style>
 </head>
 <body>
@@ -1179,7 +1185,7 @@ tr.sumsub td:first-child{padding-left:28px}
 
 <script>
 const $ = id => document.getElementById(id);
-const APP_VER = '2026.12.09-1';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
+const APP_VER = '2026.12.09-2';   // 画面を更新するたびに変える（端末側が「新しい版がある」と気づく目印）
 const NEED_GAS = 11;   // v12（デモからの購入の控え）は無くても動く。v12にすると申請システムの一覧に出る       // この版が必要とするサーバー側(Code.gs)の版
 const STATUSES = ['在庫','貸出中','予約中','清掃待ち','メンテ中','廃棄'];
 /* ---- 商品マスタ（ウェルファン発注実績 2026/1〜10 から作成）---- */
@@ -2095,9 +2101,14 @@ function startScan(readerDivId, onCode, jan){
         const vw = video.videoWidth, vh = video.videoHeight;
         let txt = null;
         if (nd){
-          const sc = Math.min(1, 1280/Math.max(vw, vh)), w = Math.round(vw*sc), h = Math.round(vh*sc);
+          // 画面全体（縮小）と、真ん中（赤枠のあたり）を縮小せずに、を交互に試す。
+          // スマホを縦に持つとカメラが縦長（1080×1920など）になり、全体を縮めるとJANの細い線がつぶれて読めないことがあるため
+          const k = st.n++ % 2;
+          let sx = 0, sy = 0, sw = vw, sh = vh;
+          if (k === 1){ if (vh > vw){ sy = vh*0.25; sh = vh*0.5; } else { sx = vw*0.12; sy = vh*0.2; sw = vw*0.76; sh = vh*0.6; } }
+          const sc = Math.min(1, (k === 1 ? 1600 : 1280)/Math.max(sw, sh)), w = Math.round(sw*sc), h = Math.round(sh*sc);
           if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
-          cx.drawImage(video, 0, 0, w, h);
+          cx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
           const r = await nd.detect(cv); if (r && r.length) txt = r[0].rawValue;
         } else {
           // ① 赤枠の中（横長）を縮小せずに → ② 縦向き用の縦長の枠を90°回して → ③ 画面全体を縮小して、の順に試す
